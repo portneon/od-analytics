@@ -1,0 +1,107 @@
+name: Desktop Build
+
+# Builds the Tauri desktop shell (src-tauri/) for macOS and Windows. Each OS builds
+# its own backend sidecar natively (PyInstaller --onedir, per backend/packaging/backend.spec --
+# it has to run on the target OS, it can't be cross-compiled) and stages it into
+# src-tauri/binaries/backend/ before `tauri build` bundles it in as a resource (see
+# src-tauri/src/sidecar.rs and tauri.conf.json's bundle.resources). The smoke-test step
+# then actually launches the built app and waits for its backend's own /health endpoint,
+# so a regression in the embedded-Postgres/backend startup path (timezone data, DB auth,
+# etc.) fails CI instead of only showing up for a real user on install.
+on:
+  push:
+    branches: [desktop_app]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, desktop_app]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            artifact_name: macos
+          - os: windows-latest
+            artifact_name: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo/target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install backend build deps
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build backend sidecar
+        working-directory: backend
+        run: pyinstaller packaging/backend.spec
+
+      - name: Stage backend sidecar into Tauri resources
+        shell: bash
+        run: |
+          mkdir -p src-tauri/binaries
+          cp -r backend/dist/email-intel-backend src-tauri/binaries/backend
+
+      - name: Install root deps
+        run: npm ci
+
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build Tauri app
+        run: npm run tauri -- build
+
+      - name: Smoke test packaged app (backend reaches /health)
+        shell: bash
+        run: |
+          set -e
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            EXE="src-tauri/target/release/app.exe"
+          else
+            EXE="src-tauri/target/release/app"
+          fi
+          "$EXE" &
+          APP_PID=$!
+          ok=0
+          for i in $(seq 1 65); do
+            if curl -sf http://127.0.0.1:8743/health > /dev/null 2>&1; then
+              echo "backend healthy after ~$((i * 2))s"
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          kill "$APP_PID" 2>/dev/null || true
+          if [ "$ok" != "1" ]; then
+            echo "backend never became healthy -- see the app's own log output above"
+            exit 1
+          fi
+
+      - name: Upload bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.artifact_name }}
+          path: src-tauri/target/release/bundle/**

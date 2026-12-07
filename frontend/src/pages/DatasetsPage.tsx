@@ -6,6 +6,7 @@ import { DatasetStatusBadge } from '@/components/Badges'
 import { LoadingState, ErrorState, EmptyState } from '@/components/Feedback'
 import { formatDate, formatNumber } from '@/utils/format'
 import { channelLabels } from '@/utils/channel'
+import { confirmDialog } from '@/utils/confirm'
 
 export function DatasetsPage() {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ['datasets'], queryFn: listDatasets, refetchInterval: 5000 })
@@ -33,9 +34,9 @@ export function DatasetsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['datasets'] }),
   })
 
-  function handleDelete(e: React.MouseEvent, id: string, name: string) {
+  async function handleDelete(e: React.MouseEvent, id: string, name: string) {
     e.stopPropagation()
-    if (window.confirm(`Delete "${name}"? This permanently removes all its data and cannot be undone.`)) {
+    if (await confirmDialog(`Delete "${name}"? This permanently removes all its data and cannot be undone.`)) {
       deleteMutation.mutate(id)
     }
   }

@@ -1,0 +1,36 @@
+# Pinned embedded Postgres build for the desktop app.
+#
+# Source: https://github.com/theseus-rs/postgresql-binaries (republishes EDB-built
+# Postgres binaries per OS/arch; consumed by the `postgresql_embedded` Rust crate
+# used from src-tauri/src/db.rs). Pick 16.x to match the Postgres major version
+# already used by docker-compose.yml's local dev Postgres and the backend's
+# SQLAlchemy/psycopg2 stack -- this is the version actually running right now in
+# local dev (`docker exec ...postgres... postgres --version` -> 16.15).
+#
+# Before shipping: confirm the PostgreSQL License on this release covers
+# commercial redistribution for this project's use (it is a build of upstream
+# Postgres under the permissive PostgreSQL License, but verify against the
+# release's own LICENSE rather than taking this comment's word for it).
+#
+# A future Postgres major-version bump (e.g. 16.x -> 17.x/18.x) is NOT a drop-in
+# swap: the on-disk data format isn't forward-compatible across major versions,
+# so an existing user's pgdata/ would need pg_upgrade or a dump/reload, not just
+# a new binary. Only bump the major version here as a deliberate, planned
+# migration.
+VERSION=16.16.0
+
+# SHA256 checksums, copied verbatim from each asset's own .sha256 file on the
+# release page (not re-derived or guessed) -- verify against the same files at
+# https://github.com/theseus-rs/postgresql-binaries/releases/tag/16.16.0 if this
+# file is ever edited.
+ASSET_aarch64-apple-darwin=postgresql-16.16.0-aarch64-apple-darwin.tar.gz
+SHA256_aarch64-apple-darwin=b7f002d554cd8a916d189e24b8f885d088b7909bb6d2de092f82c10274cb8251
+
+ASSET_x86_64-apple-darwin=postgresql-16.16.0-x86_64-apple-darwin.tar.gz
+SHA256_x86_64-apple-darwin=6bcc3f98c76fdb4b52bf4e59781308ea996058941566579a0961b3a25626b6bb
+
+ASSET_x86_64-pc-windows-msvc=postgresql-16.16.0-x86_64-pc-windows-msvc.zip
+SHA256_x86_64-pc-windows-msvc=9bd12299e754ff546cc4ceafb284c39fc65722cb1d930ded114077517a6ed855
+
+# Download URL pattern (substitute VERSION and ASSET_<triple> above):
+# https://github.com/theseus-rs/postgresql-binaries/releases/download/<VERSION>/<asset>

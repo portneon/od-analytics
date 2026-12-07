@@ -1,0 +1,12 @@
+{
+  "name": "email-intelligence-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tauri desktop shell for the Email Intelligence app -- bundles the existing frontend/backend with a local embedded Postgres, no cloud dependency. See frontend/ and backend/ for the actual app; this root only drives the Tauri build.",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

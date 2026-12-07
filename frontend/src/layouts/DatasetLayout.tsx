@@ -6,6 +6,7 @@ import { DatasetStatusBadge } from '@/components/Badges'
 import { LoadingState, ErrorState } from '@/components/Feedback'
 import { formatDate, formatNumber } from '@/utils/format'
 import { channelLabels } from '@/utils/channel'
+import { confirmDialog } from '@/utils/confirm'
 
 const TABS = [
   { to: '', label: 'Overview', end: true },
@@ -36,8 +37,8 @@ export function DatasetLayout() {
     },
   })
 
-  function handleDelete() {
-    if (window.confirm(`Delete "${dataset?.name}"? This permanently removes all its data and cannot be undone.`)) {
+  async function handleDelete() {
+    if (await confirmDialog(`Delete "${dataset?.name}"? This permanently removes all its data and cannot be undone.`)) {
       deleteMutation.mutate()
     }
   }

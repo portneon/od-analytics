@@ -1,8 +1,12 @@
 import axios from 'axios'
 import type { ApiError, ApiSuccess } from '@/types/api'
 
+// In the desktop build, Tauri's Rust side injects window.__API_BASE_URL__ (via
+// initialization_script, before any page script runs) pointing at the backend sidecar's
+// actual port, which is chosen at runtime and can't be baked in at build time like
+// VITE_API_BASE_URL is for the web deployment.
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1',
+  baseURL: window.__API_BASE_URL__ || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1',
 })
 
 export class ApiRequestError extends Error {

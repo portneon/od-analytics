@@ -1,0 +1,7 @@
+# Pins the Postgres version the `postgresql_embedded` crate's `bundled` feature
+# downloads AT COMPILE TIME and embeds into the compiled binary -- not fetched
+# again at runtime on the end user's machine, which is the whole point (see
+# backend/packaging/postgres-version.txt for why 16.16.0 specifically, and the
+# verified checksums for each platform's archive).
+[env]
+POSTGRESQL_VERSION = "16.16.0"

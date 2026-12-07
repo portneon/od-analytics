@@ -25,7 +25,13 @@ const SERIES = [
 const AXIS_DRAG_SENSITIVITY = 150
 
 export function TimelineChart({ data, height = 280 }: { data: TimelinePoint[]; height?: number }) {
-  const gradientPrefix = useId()
+  // useId() includes colons (e.g. ":r0:"), which is fine as an HTML id but breaks the
+  // SVG gradient's fill="url(#...)" reference specifically in Safari/WebKit -- i.e.
+  // exactly the engine Tauri uses on macOS (WKWebView), not a Chrome-based dev browser.
+  // WebKit fails to resolve a url(#id) fragment whose id contains a colon, so the
+  // gradient-filled area renders with no fill at all. Stripping the colons keeps the
+  // id unique per component instance while staying a plain SVG-safe id everywhere.
+  const gradientPrefix = useId().replace(/:/g, '')
   const [dragStart, setDragStart] = useState<string | null>(null)
   const [dragEnd, setDragEnd] = useState<string | null>(null)
   const [zoomDomain, setZoomDomain] = useState<[string, string] | null>(null)
