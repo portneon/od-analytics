@@ -27,6 +27,15 @@ jobs:
           - os: windows-latest
             artifact_name: windows
     runs-on: ${{ matrix.os }}
+    env:
+      # postgresql_embedded's build script (triggered by `cargo build` in "Build Tauri
+      # app" below) queries the GitHub Releases API at compile time to fetch the Postgres
+      # binary archive it embeds -- unauthenticated, that's 60 requests/hour per IP, and
+      # GitHub-hosted runners share IP ranges heavily used by other jobs, so it reliably
+      # 403s there. The crate checks for GITHUB_TOKEN itself and uses it as a Bearer token
+      # when present (src/repository/github/repository.rs), raising the limit to 5000/hour;
+      # GITHUB_TOKEN is the default token Actions injects into every run, no setup needed.
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
