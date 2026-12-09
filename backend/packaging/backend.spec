@@ -29,7 +29,12 @@ hiddenimports = [
 # PyInstaller's static import analysis can't see; collect_all pulls in every
 # submodule + data file each package needs, not just the ones a dependency scan
 # would find. Known, documented PyInstaller pitfall for these three specifically.
-for pkg in ("scipy", "sklearn", "polars"):
+# tzdata is pure data (no code importing it, so no static analysis would ever
+# find it) that zoneinfo.ZoneInfo() reads at runtime -- needed on Windows, which
+# has no system tz database for zoneinfo to fall back to (confirmed by a Windows
+# CI run: ModuleNotFoundError: No module named 'tzdata', then
+# ZoneInfoNotFoundError: 'No time zone found with key Asia/Kolkata').
+for pkg in ("scipy", "sklearn", "polars", "tzdata"):
     pkg_datas, pkg_binaries, pkg_hiddenimports = collect_all(pkg)
     datas += pkg_datas
     binaries += pkg_binaries
