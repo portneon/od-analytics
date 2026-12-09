@@ -23,13 +23,16 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
+            // Registered unconditionally (not just in debug): this is the only sink for
+            // the log::info!/log::error! calls below and in sidecar.rs, and release
+            // builds are windows_subsystem = "windows" (see main.rs) so there's no
+            // console to print to anyway -- tauri-plugin-log's default LogDir target is
+            // what lets a failed startup be diagnosed at all, in CI or for a real user.
+            app.handle().plugin(
+                tauri_plugin_log::Builder::default()
+                    .level(log::LevelFilter::Info)
+                    .build(),
+            )?;
 
             // Postgres init + backend boot (5-15s cold start on first run, per the
             // packaging plan) must not block the UI thread -- the splash window

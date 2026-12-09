@@ -105,7 +105,13 @@ jobs:
           done
           kill "$APP_PID" 2>/dev/null || true
           if [ "$ok" != "1" ]; then
-            echo "backend never became healthy -- see the app's own log output above"
+            echo "backend never became healthy -- dumping app log (tauri-plugin-log's LogDir target):"
+            if [ "${{ runner.os }}" = "Windows" ]; then
+              LOG_DIR="$LOCALAPPDATA/com.emailintelligence.desktop/logs"
+            else
+              LOG_DIR="$HOME/Library/Logs/com.emailintelligence.desktop"
+            fi
+            find "$LOG_DIR" -type f -exec echo "--- {} ---" \; -exec cat {} \; 2>&1 || echo "no log dir at $LOG_DIR"
             exit 1
           fi
 
